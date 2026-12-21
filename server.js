@@ -40,14 +40,26 @@ function gameInstallDir(inputPath) {
 }
 
 function steamCommonDirs() {
-  const steamRoots = [...new Set([
+  const steamRoots = [
     process.env['ProgramFiles(x86)'] && path.join(process.env['ProgramFiles(x86)'], 'Steam'),
     process.env.ProgramFiles && path.join(process.env.ProgramFiles, 'Steam'),
     process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs', 'Steam'),
-  ].filter(Boolean))];
+  ].filter(Boolean);
+  for (const [key, value] of [
+    ['HKCU\\Software\\Valve\\Steam', 'SteamPath'],
+    ['HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam', 'InstallPath'],
+    ['HKLM\\SOFTWARE\\Valve\\Steam', 'InstallPath'],
+  ]) {
+    try {
+      const output = execFileSync('reg.exe', ['query', key, '/v', value], { encoding: 'utf8', windowsHide: true });
+      const match = output.match(new RegExp(`${value}\\s+REG_SZ\\s+(.+)`, 'i'));
+      if (match) steamRoots.push(match[1].trim());
+    } catch {}
+  }
+  const uniqueSteamRoots = [...new Set(steamRoots.filter(Boolean).map(root => path.resolve(root)))];
   const commonDirs = [];
   const add = dir => { if (dir && !commonDirs.includes(path.resolve(dir))) commonDirs.push(path.resolve(dir)); };
-  for (const steamRoot of steamRoots) {
+  for (const steamRoot of uniqueSteamRoots) {
     add(path.join(steamRoot, 'steamapps', 'common'));
     const libraries = path.join(steamRoot, 'steamapps', 'libraryfolders.vdf');
     try {
@@ -547,7 +559,6 @@ function replaceOfflineSlotsText(source, reverse = false) {
     const before = escapeBundleText(reverse ? newText : oldText);
     const after = escapeBundleText(reverse ? oldText : newText);
     if (source.includes(before)) source = source.split(before).join(after);
-    else if (!source.includes(after)) throw new Error('슬롯 안내 문구를 찾지 못했습니다.');
   }
   return source;
 }
@@ -580,7 +591,7 @@ function applyOfflineSlotsSource(source) {
   let next = source;
   const refreshStart = '$r=(0,c.useCallback)(async()=>{';
   const refreshEnd = ',[Hr,Wr]=(0,c.useState)(!1);';
-  const refresh = "R90_OFFLINE_KEY='return1990.offlineSlots.v1',R90_READ=()=>{try{const e=JSON.parse(localStorage.getItem(R90_OFFLINE_KEY)||'{}');return e&&'object'==typeof e?e:{}}catch{return{}}},R90_WRITE=e=>{try{localStorage.setItem(R90_OFFLINE_KEY,JSON.stringify(e));return!0}catch{return!1}},R90_INFO=()=>{const e=R90_READ(),t=Object.entries(e).filter(([,e])=>e?.state).map(([e,t])=>({slot:Number(e),mode:S.isHell(t.state)?'hell':'story',chapter:S.isHell(t.state)?t.state.hell?.ch:S.chapterOf(t.state),game_month:t.state.i??0,net_worth:null}));return{slots:S.slotCount(Qt.current.wallet),rows:t}},$r=(0,c.useCallback)(async()=>{const e=Le.current;if(!e||p.LOCAL_ONLY||!navigator.onLine)return Ir(R90_INFO());const t=await p.call('slot.list',{},e),r=Qt.current,n=!p.SERVER_WALLET||(r.outbox??[]).some(e=>'slot'===e.op);t.ok&&Le.current?.id===e.id?Ir({slots:n?Math.max(t.slots,S.slotCount(r.wallet)):t.slots,rows:t.rows}):Ir(R90_INFO())},[])";
+  const refresh = "R90_OFFLINE_KEY='return1990.offlineSlots.v1',R90_READ=()=>{try{const e=JSON.parse(localStorage.getItem(R90_OFFLINE_KEY)||'{}');return e&&'object'==typeof e?e:{}}catch{return{}}},R90_WRITE=e=>{try{localStorage.setItem(R90_OFFLINE_KEY,JSON.stringify(e));return!0}catch{return!1}},R90_INFO=()=>{const e=R90_READ(),t=Object.entries(e).filter(([,e])=>e?.state).map(([e,t])=>({slot:Number(e),mode:S.isHell(t.state)?'hell':'story',chapter:S.isHell(t.state)?t.state.hell?.ch:S.chapterOf(t.state),game_month:S.MONTHS[t.state.i]??'',net_worth:null}));return{slots:S.slotCount(Qt.current.wallet),rows:t}},$r=(0,c.useCallback)(async()=>{const e=Le.current;if(!e||p.LOCAL_ONLY||!navigator.onLine)return Ir(R90_INFO());const t=await p.call('slot.list',{},e),r=Qt.current,n=!p.SERVER_WALLET||(r.outbox??[]).some(e=>'slot'===e.op);t.ok&&Le.current?.id===e.id?Ir({slots:n?Math.max(t.slots,S.slotCount(r.wallet)):t.slots,rows:t.rows}):Ir(R90_INFO())},[])";
   next = replaceOfflineSlotRegion(next, '', '', refreshStart, refreshEnd, refresh, '슬롯 목록');
 
   const vrStart = 'Vr=async()=>{';
@@ -996,13 +1007,25 @@ function sendJson(res, status, data) {
 function pickFolder(description = 'Return1990 저장 폴더 또는 Local Storage\\leveldb 폴더를 선택하세요') {
   const script = [
     'Add-Type -AssemblyName System.Windows.Forms',
+    'Add-Type -AssemblyName System.Drawing',
+    '[System.Windows.Forms.Application]::EnableVisualStyles()',
+    '$owner = New-Object System.Windows.Forms.Form',
+    '$owner.TopMost = $true',
+    '$owner.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen',
+    '$owner.ShowInTaskbar = $false',
+    '$owner.Size = New-Object System.Drawing.Size(1, 1)',
+    '$owner.Opacity = 0',
+    '$owner.Show() | Out-Null',
+    '$owner.Activate() | Out-Null',
     '$d = New-Object System.Windows.Forms.FolderBrowserDialog',
     `$d.Description = "${description.replace(/"/g, "'")}"`,
     '$d.ShowNewFolderButton = $false',
-    'if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Write($d.SelectedPath) }',
+    '$result = $d.ShowDialog($owner)',
+    'if ($result -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Write($d.SelectedPath) }',
+    '$owner.Dispose()',
   ].join('; ');
   return new Promise((resolve, reject) => {
-    execFile('powershell.exe', ['-NoProfile', '-STA', '-Command', script], { windowsHide: false, timeout: 120000 }, (error, stdout) => {
+    execFile('powershell.exe', ['-NoProfile', '-STA', '-Command', script], { windowsHide: true, timeout: 60000 }, (error, stdout) => {
       if (error && error.code !== 0) return reject(new Error('폴더 선택 창을 열지 못했습니다. 경로를 직접 입력해 주세요.'));
       resolve(stdout.trim());
     });
@@ -1104,7 +1127,7 @@ const server = http.createServer(async (req, res) => {
       writeConfig({ ...readConfig(), gameDir: found.gameDir });
       const patched = parsed.type === 'mna' ? readGamePatchStatus(found.gameDir).mnaPatched
         : parsed.type === 'stock' ? readGamePatchStatus(found.gameDir).stockPatched
-        : parsed.type === 'offlineSlots' ? readGamePatchStatus(found.gameDir).offlineSlotsPatched
+        : parsed.type === 'offlineSlots' ? (() => { const status = readGamePatchStatus(found.gameDir); return status.offlineSlotsPatched && !status.offlineSlotsNeedsUpdate; })()
         : parsed.type === 'trueEndingTargets' ? readGamePatchStatus(found.gameDir).trueEndingTargetsPatchedStatus
         : parsed.type === 'trainingEffects' ? readGamePatchStatus(found.gameDir).trainingEffects.patched
         : parsed.type === 'coinPrincipalCap' ? readGamePatchStatus(found.gameDir).coinPrincipalCapPatchedStatus

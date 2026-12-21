@@ -431,7 +431,7 @@
         if (!response.ok) throw new Error(data.error || '폴더 선택 창을 열지 못했습니다.');
         if (data.path) { gameFolderPath.value = data.path; await loadGamePatchStatus(); }
       } catch (error) {
-        for (const text of [mnaPatchStatusText,stockPatchStatusText,capPatchStatusText,windowPatchStatusText]) {
+        for (const text of [mnaPatchStatusText,stockPatchStatusText,offlineSlotsPatchStatusText,trueEndingTargetsPatchStatusText,trainingEffectsPatchStatusText,coinPrincipalCapPatchStatusText,coinRiskDropdownPatchStatusText,capPatchStatusText,windowPatchStatusText]) {
           text.textContent = error.message; text.className = 'patchStatusText error';
         }
       } finally { browseGameButton.disabled = false; }
