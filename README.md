@@ -1,3 +1,13 @@
+# Windows 배포판 다운로드
+
+[Return1990-save-editor-Windows.zip 받기](https://github.com/bada-ya/Return1990-save-editor/releases/download/v1.0.0/Return1990-save-editor-Windows.zip)
+
+사용자는 저장소의 **Releases**에서 이 ZIP을 받아 압축을 풀고 `start-editor.bat`을 실행하면 됩니다. 배포 ZIP에는 Node.js 런타임과 필요한 모듈이 포함됩니다.
+
+저장소 화면의 **Code > Download ZIP**은 소스 코드용으로, 실행용 Node.js 런타임은 들어 있지 않습니다.
+
+---
+
 Return1990 Save Editor
 
 배포 방법
