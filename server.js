@@ -1048,9 +1048,13 @@ const server = http.createServer(async (req, res) => {
     } catch (error) { return sendJson(res, 500, { error: error.message }); }
   }
 
-  if (req.method === 'GET' && req.url === '/api/game-patch') {
+  if (req.method === 'GET' && req.url.startsWith('/api/game-patch')) {
     try {
-      const found = resolveGameInstall();
+      const requestUrl = new URL(req.url, `http://${HOST}:${PORT}`);
+      const requestedPath = requestUrl.searchParams.get('path');
+      const chosen = requestedPath ? gameInstallDir(requestedPath) : null;
+      if (requestedPath && !chosen) return sendJson(res, 400, { found: false, error: '선택한 폴더에서 Return1990.exe와 resources\\app.asar를 찾지 못했습니다.' });
+      const found = chosen ? { gameDir: chosen, source: 'selected' } : resolveGameInstall();
       if (!found) return sendJson(res, 200, { found: false, gameRunning: gameIsRunning() });
       const info = readGamePatchStatus(found.gameDir);
       const cap = readAssetCapPatchStatus(found.gameDir, info);

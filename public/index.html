@@ -389,7 +389,9 @@
       for (const [badge] of patchPanels) { badge.textContent = '확인 중'; badge.className = 'badge'; }
       applyMnaPatchButton.disabled = restoreMnaPatchButton.disabled = applyStockPatchButton.disabled = restoreStockPatchButton.disabled = applyOfflineSlotsPatchButton.disabled = restoreOfflineSlotsPatchButton.disabled = applyTrueEndingTargetsPatchButton.disabled = restoreTrueEndingTargetsPatchButton.disabled = applyTrainingEffectsPatchButton.disabled = restoreTrainingEffectsPatchButton.disabled = applyCoinPrincipalCapPatchButton.disabled = restoreCoinPrincipalCapPatchButton.disabled = applyCoinRiskDropdownPatchButton.disabled = restoreCoinRiskDropdownPatchButton.disabled = applyCapPatchButton.disabled = restoreCapPatchButton.disabled = applyWindowPatchButton.disabled = restoreWindowPatchButton.disabled = refreshGamePatchButton.disabled = browseGameButton.disabled = true;
       try {
-        const response = await fetch('/api/game-patch', { cache:'no-store' });
+        const requestedPath = gameFolderPath.value.trim();
+        const statusUrl = requestedPath ? '/api/game-patch?path=' + encodeURIComponent(requestedPath) : '/api/game-patch';
+        const response = await fetch(statusUrl, { cache:'no-store' });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || '게임 파일 상태를 확인하지 못했습니다.');
         if (!data.found) {
