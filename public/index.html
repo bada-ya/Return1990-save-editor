@@ -147,6 +147,17 @@
       <p id="offlineSlotsPatchStatusText" class="patchStatusText" role="status" aria-live="polite"></p>
       <div class="patchDivider"></div>
       <div class="patchHeading">
+        <h2 style="margin:0">EP68·EP75 증거 선택 안내</h2>
+        <span id="storyEvidenceHintsPatchBadge" class="badge">확인 중</span>
+      </div>
+      <p class="location-help" style="margin-top:8px">한지훈 장학금·컴퓨터실 선택에는 후속 경로를, EP68의 노아 쪽 권유와 EP75의 맞서는 선택에는 증거 +1을 표시합니다.</p>
+      <div class="actions" style="margin-top:12px">
+        <button class="save" id="applyStoryEvidenceHintsPatch">증거 안내 문구 패치 적용</button>
+        <button class="load" id="restoreStoryEvidenceHintsPatch">원본 복구</button>
+      </div>
+      <p id="storyEvidenceHintsPatchStatusText" class="patchStatusText" role="status" aria-live="polite"></p>
+      <div class="patchDivider"></div>
+      <div class="patchHeading">
         <h2 style="margin:0">진 엔딩 부동산 30조·AI 사업 4장 진입자산 5배</h2>
         <span id="trueEndingTargetsPatchBadge" class="badge">확인 중</span>
       </div>
@@ -230,6 +241,8 @@
     const stockPatchStatusText = document.querySelector('#stockPatchStatusText');
     const offlineSlotsPatchBadge = document.querySelector('#offlineSlotsPatchBadge');
     const offlineSlotsPatchStatusText = document.querySelector('#offlineSlotsPatchStatusText');
+    const storyEvidenceHintsPatchBadge = document.querySelector('#storyEvidenceHintsPatchBadge');
+    const storyEvidenceHintsPatchStatusText = document.querySelector('#storyEvidenceHintsPatchStatusText');
     const trueEndingTargetsPatchBadge = document.querySelector('#trueEndingTargetsPatchBadge');
     const trueEndingTargetsPatchStatusText = document.querySelector('#trueEndingTargetsPatchStatusText');
     const trainingEffectsPatchBadge = document.querySelector('#trainingEffectsPatchBadge');
@@ -250,6 +263,8 @@
     const restoreStockPatchButton = document.querySelector('#restoreStockPatch');
     const applyOfflineSlotsPatchButton = document.querySelector('#applyOfflineSlotsPatch');
     const restoreOfflineSlotsPatchButton = document.querySelector('#restoreOfflineSlotsPatch');
+    const applyStoryEvidenceHintsPatchButton = document.querySelector('#applyStoryEvidenceHintsPatch');
+    const restoreStoryEvidenceHintsPatchButton = document.querySelector('#restoreStoryEvidenceHintsPatch');
     const applyTrueEndingTargetsPatchButton = document.querySelector('#applyTrueEndingTargetsPatch');
     const restoreTrueEndingTargetsPatchButton = document.querySelector('#restoreTrueEndingTargetsPatch');
     const applyTrainingEffectsPatchButton = document.querySelector('#applyTrainingEffectsPatch');
@@ -269,6 +284,7 @@
         mna: { badge:mnaPatchBadge, text:mnaPatchStatusText, button:applyMnaPatchButton, restore:restoreMnaPatchButton },
         stock: { badge:stockPatchBadge, text:stockPatchStatusText, button:applyStockPatchButton, restore:restoreStockPatchButton },
         offlineSlots: { badge:offlineSlotsPatchBadge, text:offlineSlotsPatchStatusText, button:applyOfflineSlotsPatchButton, restore:restoreOfflineSlotsPatchButton },
+        storyEvidenceHints: { badge:storyEvidenceHintsPatchBadge, text:storyEvidenceHintsPatchStatusText, button:applyStoryEvidenceHintsPatchButton, restore:restoreStoryEvidenceHintsPatchButton },
         trueEndingTargets: { badge:trueEndingTargetsPatchBadge, text:trueEndingTargetsPatchStatusText, button:applyTrueEndingTargetsPatchButton, restore:restoreTrueEndingTargetsPatchButton },
         trainingEffects: { badge:trainingEffectsPatchBadge, text:trainingEffectsPatchStatusText, button:applyTrainingEffectsPatchButton, restore:restoreTrainingEffectsPatchButton },
         coinPrincipalCap: { badge:coinPrincipalCapPatchBadge, text:coinPrincipalCapPatchStatusText, button:applyCoinPrincipalCapPatchButton, restore:restoreCoinPrincipalCapPatchButton },
@@ -287,6 +303,8 @@
           ? '기존 진 엔딩 조건을 부동산 30조 고정·AI 사업 4장 진입자산 5배로 갱신합니다.'
           : kind === 'mna'
           ? '기존 M&A 패치가 일부 적용되어 있습니다. 버튼을 누르면 공급처 인수 계산도 함께 수정합니다.'
+          : kind === 'storyEvidenceHints'
+            ? '증거 안내 문구 일부가 적용되어 있습니다. 버튼을 누르면 나머지 선택지까지 갱신합니다.'
           : kind === 'stock'
             ? '이전 주식 주목도 패치가 적용되어 있습니다. 버튼을 누르면 매수 20배·매도 1,000배 설정으로 갱신합니다.'
             : kind === 'trainingEffects'
@@ -385,9 +403,9 @@
       finally { browseButton.disabled = selectFolderButton.disabled = saveButton.disabled = false; }
     }
     async function loadGamePatchStatus() {
-      const patchPanels = [[mnaPatchBadge,mnaPatchStatusText],[stockPatchBadge,stockPatchStatusText],[offlineSlotsPatchBadge,offlineSlotsPatchStatusText],[trueEndingTargetsPatchBadge,trueEndingTargetsPatchStatusText],[trainingEffectsPatchBadge,trainingEffectsPatchStatusText],[coinPrincipalCapPatchBadge,coinPrincipalCapPatchStatusText],[coinRiskDropdownPatchBadge,coinRiskDropdownPatchStatusText],[capPatchBadge,capPatchStatusText],[windowPatchBadge,windowPatchStatusText]];
+      const patchPanels = [[mnaPatchBadge,mnaPatchStatusText],[stockPatchBadge,stockPatchStatusText],[offlineSlotsPatchBadge,offlineSlotsPatchStatusText],[storyEvidenceHintsPatchBadge,storyEvidenceHintsPatchStatusText],[trueEndingTargetsPatchBadge,trueEndingTargetsPatchStatusText],[trainingEffectsPatchBadge,trainingEffectsPatchStatusText],[coinPrincipalCapPatchBadge,coinPrincipalCapPatchStatusText],[coinRiskDropdownPatchBadge,coinRiskDropdownPatchStatusText],[capPatchBadge,capPatchStatusText],[windowPatchBadge,windowPatchStatusText]];
       for (const [badge] of patchPanels) { badge.textContent = '확인 중'; badge.className = 'badge'; }
-      applyMnaPatchButton.disabled = restoreMnaPatchButton.disabled = applyStockPatchButton.disabled = restoreStockPatchButton.disabled = applyOfflineSlotsPatchButton.disabled = restoreOfflineSlotsPatchButton.disabled = applyTrueEndingTargetsPatchButton.disabled = restoreTrueEndingTargetsPatchButton.disabled = applyTrainingEffectsPatchButton.disabled = restoreTrainingEffectsPatchButton.disabled = applyCoinPrincipalCapPatchButton.disabled = restoreCoinPrincipalCapPatchButton.disabled = applyCoinRiskDropdownPatchButton.disabled = restoreCoinRiskDropdownPatchButton.disabled = applyCapPatchButton.disabled = restoreCapPatchButton.disabled = applyWindowPatchButton.disabled = restoreWindowPatchButton.disabled = refreshGamePatchButton.disabled = browseGameButton.disabled = true;
+      applyMnaPatchButton.disabled = restoreMnaPatchButton.disabled = applyStockPatchButton.disabled = restoreStockPatchButton.disabled = applyOfflineSlotsPatchButton.disabled = restoreOfflineSlotsPatchButton.disabled = applyStoryEvidenceHintsPatchButton.disabled = restoreStoryEvidenceHintsPatchButton.disabled = applyTrueEndingTargetsPatchButton.disabled = restoreTrueEndingTargetsPatchButton.disabled = applyTrainingEffectsPatchButton.disabled = restoreTrainingEffectsPatchButton.disabled = applyCoinPrincipalCapPatchButton.disabled = restoreCoinPrincipalCapPatchButton.disabled = applyCoinRiskDropdownPatchButton.disabled = restoreCoinRiskDropdownPatchButton.disabled = applyCapPatchButton.disabled = restoreCapPatchButton.disabled = applyWindowPatchButton.disabled = restoreWindowPatchButton.disabled = refreshGamePatchButton.disabled = browseGameButton.disabled = true;
       try {
         const requestedPath = gameFolderPath.value.trim();
         const statusUrl = requestedPath ? '/api/game-patch?path=' + encodeURIComponent(requestedPath) : '/api/game-patch';
@@ -407,6 +425,7 @@
           setPatchPanel('mna', data.mna, data.gameRunning);
           setPatchPanel('stock', data.stock, data.gameRunning);
           setPatchPanel('offlineSlots', data.offlineSlots, data.gameRunning);
+          setPatchPanel('storyEvidenceHints', data.storyEvidenceHints, data.gameRunning);
           setPatchPanel('trueEndingTargets', data.trueEndingTargets, data.gameRunning);
           setPatchPanel('trainingEffects', data.trainingEffects, data.gameRunning);
           setPatchPanel('coinPrincipalCap', data.coinPrincipalCap, data.gameRunning);
@@ -431,18 +450,18 @@
         if (!response.ok) throw new Error(data.error || '폴더 선택 창을 열지 못했습니다.');
         if (data.path) { gameFolderPath.value = data.path; await loadGamePatchStatus(); }
       } catch (error) {
-        for (const text of [mnaPatchStatusText,stockPatchStatusText,offlineSlotsPatchStatusText,trueEndingTargetsPatchStatusText,trainingEffectsPatchStatusText,coinPrincipalCapPatchStatusText,coinRiskDropdownPatchStatusText,capPatchStatusText,windowPatchStatusText]) {
+        for (const text of [mnaPatchStatusText,stockPatchStatusText,offlineSlotsPatchStatusText,storyEvidenceHintsPatchStatusText,trueEndingTargetsPatchStatusText,trainingEffectsPatchStatusText,coinPrincipalCapPatchStatusText,coinRiskDropdownPatchStatusText,capPatchStatusText,windowPatchStatusText]) {
           text.textContent = error.message; text.className = 'patchStatusText error';
         }
       } finally { browseGameButton.disabled = false; }
     }
     async function applyGamePatch(type) {
-      const labels = {mna:'M&A 인수 가격',stock:'주식 매수 20배·매도 1,000배 주목도 완화',trainingEffects:'능력치 효과 통합',coinPrincipalCap:'코인 장별 한도 100배 추가 상향',coinRiskDropdown:'코인 사고 위험 안내창 표시 순서',cap100:'챕터별 자산 상한 10,000배',window:'전체 화면·창 모드 기억',offlineSlots:'오프라인 세이브 슬롯',trueEndingTargets:'진 엔딩 조건 완화'};
-      const texts = {mna:mnaPatchStatusText,stock:stockPatchStatusText,trueEndingTargets:trueEndingTargetsPatchStatusText,offlineSlots:offlineSlotsPatchStatusText,trainingEffects:trainingEffectsPatchStatusText,coinPrincipalCap:coinPrincipalCapPatchStatusText,coinRiskDropdown:coinRiskDropdownPatchStatusText,cap100:capPatchStatusText,window:windowPatchStatusText};
+      const labels = {mna:'M&A 인수 가격',stock:'주식 매수 20배·매도 1,000배 주목도 완화',trainingEffects:'능력치 효과 통합',coinPrincipalCap:'코인 장별 한도 100배 추가 상향',coinRiskDropdown:'코인 사고 위험 안내창 표시 순서',cap100:'챕터별 자산 상한 10,000배',window:'전체 화면·창 모드 기억',offlineSlots:'오프라인 세이브 슬롯',storyEvidenceHints:'EP68·EP75 증거 선택 안내',trueEndingTargets:'진 엔딩 조건 완화'};
+      const texts = {mna:mnaPatchStatusText,stock:stockPatchStatusText,trueEndingTargets:trueEndingTargetsPatchStatusText,offlineSlots:offlineSlotsPatchStatusText,storyEvidenceHints:storyEvidenceHintsPatchStatusText,trainingEffects:trainingEffectsPatchStatusText,coinPrincipalCap:coinPrincipalCapPatchStatusText,coinRiskDropdown:coinRiskDropdownPatchStatusText,cap100:capPatchStatusText,window:windowPatchStatusText};
       const label = labels[type];
       const text = texts[type];
       if (!confirm(`${label} 패치를 적용할까요? 게임 파일은 먼저 자동 백업됩니다.`)) return;
-      applyMnaPatchButton.disabled = restoreMnaPatchButton.disabled = applyStockPatchButton.disabled = restoreStockPatchButton.disabled = applyOfflineSlotsPatchButton.disabled = restoreOfflineSlotsPatchButton.disabled = applyTrueEndingTargetsPatchButton.disabled = restoreTrueEndingTargetsPatchButton.disabled = applyTrainingEffectsPatchButton.disabled = restoreTrainingEffectsPatchButton.disabled = applyCoinPrincipalCapPatchButton.disabled = restoreCoinPrincipalCapPatchButton.disabled = applyCoinRiskDropdownPatchButton.disabled = restoreCoinRiskDropdownPatchButton.disabled = applyCapPatchButton.disabled = restoreCapPatchButton.disabled = applyWindowPatchButton.disabled = restoreWindowPatchButton.disabled = refreshGamePatchButton.disabled = browseGameButton.disabled = true;
+      applyMnaPatchButton.disabled = restoreMnaPatchButton.disabled = applyStockPatchButton.disabled = restoreStockPatchButton.disabled = applyOfflineSlotsPatchButton.disabled = restoreOfflineSlotsPatchButton.disabled = applyStoryEvidenceHintsPatchButton.disabled = restoreStoryEvidenceHintsPatchButton.disabled = applyTrueEndingTargetsPatchButton.disabled = restoreTrueEndingTargetsPatchButton.disabled = applyTrainingEffectsPatchButton.disabled = restoreTrainingEffectsPatchButton.disabled = applyCoinPrincipalCapPatchButton.disabled = restoreCoinPrincipalCapPatchButton.disabled = applyCoinRiskDropdownPatchButton.disabled = restoreCoinRiskDropdownPatchButton.disabled = applyCapPatchButton.disabled = restoreCapPatchButton.disabled = applyWindowPatchButton.disabled = restoreWindowPatchButton.disabled = refreshGamePatchButton.disabled = browseGameButton.disabled = true;
       text.textContent = '게임 파일을 백업하고 패치하는 중…';
       text.className = 'patchStatusText';
       try {
@@ -458,14 +477,14 @@
       } catch (error) {
         text.textContent = error.message;
         text.className = 'patchStatusText error';
-        applyMnaPatchButton.disabled = applyStockPatchButton.disabled = applyOfflineSlotsPatchButton.disabled = applyTrueEndingTargetsPatchButton.disabled = applyTrainingEffectsPatchButton.disabled = applyCoinPrincipalCapPatchButton.disabled = applyCoinRiskDropdownPatchButton.disabled = applyCapPatchButton.disabled = applyWindowPatchButton.disabled = false;
-        restoreMnaPatchButton.disabled = restoreStockPatchButton.disabled = restoreOfflineSlotsPatchButton.disabled = restoreTrueEndingTargetsPatchButton.disabled = restoreTrainingEffectsPatchButton.disabled = restoreCoinPrincipalCapPatchButton.disabled = restoreCoinRiskDropdownPatchButton.disabled = restoreCapPatchButton.disabled = restoreWindowPatchButton.disabled = true;
+        applyMnaPatchButton.disabled = applyStockPatchButton.disabled = applyOfflineSlotsPatchButton.disabled = applyStoryEvidenceHintsPatchButton.disabled = applyTrueEndingTargetsPatchButton.disabled = applyTrainingEffectsPatchButton.disabled = applyCoinPrincipalCapPatchButton.disabled = applyCoinRiskDropdownPatchButton.disabled = applyCapPatchButton.disabled = applyWindowPatchButton.disabled = false;
+        restoreMnaPatchButton.disabled = restoreStockPatchButton.disabled = restoreOfflineSlotsPatchButton.disabled = restoreStoryEvidenceHintsPatchButton.disabled = restoreTrueEndingTargetsPatchButton.disabled = restoreTrainingEffectsPatchButton.disabled = restoreCoinPrincipalCapPatchButton.disabled = restoreCoinRiskDropdownPatchButton.disabled = restoreCapPatchButton.disabled = restoreWindowPatchButton.disabled = true;
         refreshGamePatchButton.disabled = browseGameButton.disabled = false;
       }
     }
     async function restoreGamePatch(type) {
-      const names = {mna:'M&A 인수 가격',stock:'주식 주목도 완화',trueEndingTargets:'진 엔딩 부동산 30조·AI 사업 4장 진입자산 5배',offlineSlots:'오프라인 세이브 슬롯',trainingEffects:'능력치 효과 통합',coinPrincipalCap:'코인 장별 보유 원금 한도 상향',coinRiskDropdown:'코인 사고 위험 안내창 표시 순서',cap100:'자산 상한 10,000배',window:'창 모드 기억'};
-      const texts = {mna:mnaPatchStatusText,stock:stockPatchStatusText,trueEndingTargets:trueEndingTargetsPatchStatusText,offlineSlots:offlineSlotsPatchStatusText,trainingEffects:trainingEffectsPatchStatusText,coinPrincipalCap:coinPrincipalCapPatchStatusText,coinRiskDropdown:coinRiskDropdownPatchStatusText,cap100:capPatchStatusText,window:windowPatchStatusText};
+      const names = {mna:'M&A 인수 가격',stock:'주식 주목도 완화',trueEndingTargets:'진 엔딩 부동산 30조·AI 사업 4장 진입자산 5배',offlineSlots:'오프라인 세이브 슬롯',storyEvidenceHints:'EP68·EP75 증거 선택 안내',trainingEffects:'능력치 효과 통합',coinPrincipalCap:'코인 장별 보유 원금 한도 상향',coinRiskDropdown:'코인 사고 위험 안내창 표시 순서',cap100:'자산 상한 10,000배',window:'창 모드 기억'};
+      const texts = {mna:mnaPatchStatusText,stock:stockPatchStatusText,trueEndingTargets:trueEndingTargetsPatchStatusText,offlineSlots:offlineSlotsPatchStatusText,storyEvidenceHints:storyEvidenceHintsPatchStatusText,trainingEffects:trainingEffectsPatchStatusText,coinPrincipalCap:coinPrincipalCapPatchStatusText,coinRiskDropdown:coinRiskDropdownPatchStatusText,cap100:capPatchStatusText,window:windowPatchStatusText};
       const text = texts[type];
       if (!confirm(`${names[type]} 패치만 원본으로 복구할까요? 다른 패치는 유지됩니다. 현재 게임 파일은 복구 전에 자동 백업됩니다.`)) return;
       text.textContent = '현재 게임 파일을 백업하고 원본 코드를 복구하는 중…';
@@ -488,6 +507,8 @@
     restoreMnaPatchButton.addEventListener('click', () => restoreGamePatch('mna'));
     restoreStockPatchButton.addEventListener('click', () => restoreGamePatch('stock'));
     restoreOfflineSlotsPatchButton.addEventListener('click', () => restoreGamePatch('offlineSlots'));
+    applyStoryEvidenceHintsPatchButton.addEventListener('click', () => applyGamePatch('storyEvidenceHints'));
+    restoreStoryEvidenceHintsPatchButton.addEventListener('click', () => restoreGamePatch('storyEvidenceHints'));
     restoreTrueEndingTargetsPatchButton.addEventListener('click', () => restoreGamePatch('trueEndingTargets'));
     restoreTrainingEffectsPatchButton.addEventListener('click', () => restoreGamePatch('trainingEffects'));
     restoreCoinPrincipalCapPatchButton.addEventListener('click', () => restoreGamePatch('coinPrincipalCap'));

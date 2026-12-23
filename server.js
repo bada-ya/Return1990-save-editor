@@ -198,6 +198,22 @@ function readGamePatchStatus(gameDir) {
   const expectedHash = crypto.createHash('sha256').update(payload).digest('hex');
   if (entry.integrity?.hash && entry.integrity.hash !== expectedHash) throw new Error('게임 파일 무결성 확인에 실패했습니다.');
   const source = payload.toString('utf8');
+  const storyEvidenceHintPairs = [
+    ['회사 재단 이름으로 장학금을 보낸다. 학원비와 노트북.', '회사 재단 이름으로 장학금을 보낸다. 학원비와 노트북. ※ 후속 EP68에서 노아 쪽을 권하면 증거 +1', 'fx:{flag:"jihoon_scholar"},goto:"help"'],
+    ['[정보력 150] 이름 없이 그 학교에 컴퓨터실을 지어 준다. 저 아이가 혼자 찾아가게.', '[정보력 150] 이름 없이 그 학교에 컴퓨터실을 지어 준다. 저 아이가 혼자 찾아가게. ※ 후속 EP68에서 노아 쪽을 권하면 증거 +1', 'req:"stat.info >= 150",fx:{info:1,flag:"jihoon_scholar, jihoon_lab"},goto:"lab"'],
+    ['노아 쪽에 가 보라고 한다. 대신 무슨 일이 있으면 바로 연락하라고.', '노아 쪽에 가 보라고 한다. 대신 무슨 일이 있으면 바로 연락하라고. ※ 선택 시 증거 +1', 'fx:{info:2,flag:"jihoon_noah"},goto:"noah"'],
+    ['맞선다. 원을 키우지 않는다. 터질 거라면 작게 터지게 한다.', '맞선다. 원을 키우지 않는다. 터질 거라면 작게 터지게 한다. ※ 선택 시 증거 +1', 'fx:{int:2,charm:1,flag:"noah_enemy"},goto:"enemy"'],
+  ].map(([before, after, tail]) => {
+    const escapeKorean = value => [...value].map(char => {
+      const point = char.codePointAt(0);
+      if (point < 0x80) return char;
+      return point <= 0xffff ? `\\u${point.toString(16).padStart(4, '0')}` : [...char].map(part => `\\u${part.charCodeAt(0).toString(16).padStart(4, '0')}`).join('');
+    }).join('');
+    return [`text:"${escapeKorean(before)}",${tail}`, `text:"${escapeKorean(after)}",${tail}`];
+  });
+  const storyEvidenceHintsPatched = storyEvidenceHintPairs.every(([before, after]) => source.split(after).length - 1 === 1 && source.split(before).length - 1 === 0);
+  const storyEvidenceHintsSupported = storyEvidenceHintPairs.every(([before, after]) => source.split(before).length - 1 + source.split(after).length - 1 === 1);
+  const storyEvidenceHintsUpgradeable = storyEvidenceHintsSupported && !storyEvidenceHintsPatched && storyEvidenceHintPairs.some(([, after]) => source.includes(after));
   const trainingEffects = readTrainingEffectProfile(source);
   const abilityActionOriginal = 'function be(e){return b(e.i,e)?e.i===r.T.LEAVE?1:0:3+(e.stats.str>=60?1:0)+(e.stats.str>=90?1:0)}';
   const abilityActionFixed = 'function be(e){return b(e.i,e)?e.i===r.T.LEAVE?1:0:50}';
@@ -323,6 +339,7 @@ function readGamePatchStatus(gameDir) {
     execFiveStarPatched, execFiveStarSupported, execStarsOriginal, execStarsPatched,
     walletRiskZeroPatched, walletRiskZeroSupported, walletRiskOriginal, walletRiskPatched,
     offlineSlotsPatched, offlineSlotsSupported, offlineSlotsNeedsUpdate,
+    storyEvidenceHintPairs, storyEvidenceHintsPatched, storyEvidenceHintsSupported, storyEvidenceHintsUpgradeable,
     trueEndingTargetsPatchedStatus, trueEndingTargets30PatchedStatus, trueEndingTargets50PatchedStatus, trueEndingTargets112PatchedStatus, trueEndingTargetsFormulaPatchedStatus, trueEndingTargetsFormulaOriginal, trueEndingTargetsFormulaPatched, trueEndingTargetsUpgradeable, trueEndingTargetsSupported, trueEndingTargetsOriginal, trueEndingTargetsPatched, trueEndingTargets30Patched, trueEndingTargets50Patched, trueEndingTargets112Patched,
     actionMax: actionMaxMatch ? Number(actionMaxMatch[1]) : null,
     actionMaxSupported: actionMatch.length === 1,
@@ -662,6 +679,19 @@ function applyOfflineSlotsPatch(gameDir) {
   return writeArchiveEntryPatch(info, gameDir, applyOfflineSlotsSource(info.source));
 }
 
+function applyStoryEvidenceHintsPatch(gameDir) {
+  const info = readGamePatchStatus(gameDir);
+  if (info.storyEvidenceHintsPatched) return { alreadyPatched: true, gameDir, archivePath: info.archivePath };
+  if (!info.storyEvidenceHintsSupported) throw new Error('이 게임 버전에서 EP68·EP75 선택지 문구를 찾지 못했습니다.');
+  if (gameIsRunning()) throw new Error('게임 실행 중에는 적용할 수 없습니다. 저장한 뒤 게임을 종료해 주세요.');
+  let patchedSource = info.source;
+  for (const [before, after] of info.storyEvidenceHintPairs) {
+    if (patchedSource.split(before).length - 1 !== 1) throw new Error('증거 안내 문구를 넣을 선택지를 정확히 하나 찾지 못했습니다.');
+    patchedSource = patchedSource.replace(before, after);
+  }
+  return writeArchiveEntryPatch(info, gameDir, patchedSource);
+}
+
 function applyWalletRiskZeroPatch(gameDir) {
   const info = readGamePatchStatus(gameDir);
   if (info.walletRiskZeroPatched) return { alreadyPatched: true, gameDir, archivePath: info.archivePath };
@@ -760,6 +790,10 @@ function restoreGamePatch(gameDir, type) {
     } else if (type === 'offlineSlots') {
       if (!info.offlineSlotsPatched) return { alreadyRestored: true, gameDir, archivePath: info.archivePath };
       patchedSource = restoreOfflineSlotsSource(patchedSource, original.source);
+    } else if (type === 'storyEvidenceHints') {
+      for (const [before, after] of info.storyEvidenceHintPairs) {
+        if (patchedSource.includes(after)) replaceOnce(after, before, 'EP68·EP75 증거 안내');
+      }
     } else if (type === 'walletRiskZero') {
       replaceOnce(info.walletRiskPatched, info.walletRiskOriginal, '개인 지갑 분실 위험');
     } else if (type === 'execFiveStar') {
@@ -1087,6 +1121,7 @@ const server = http.createServer(async (req, res) => {
         mna: { patched: info.mnaPatched, supported: info.mnaSupported, upgradeable: info.mnaUpgradeable },
         stock: { patched: info.stockPatched, supported: info.stockSupported, upgradeable: info.stockUpgradeable },
         offlineSlots: { patched: info.offlineSlotsPatched && !info.offlineSlotsNeedsUpdate, supported: info.offlineSlotsSupported, upgradeable: info.offlineSlotsNeedsUpdate },
+        storyEvidenceHints: { patched: info.storyEvidenceHintsPatched, supported: info.storyEvidenceHintsSupported, upgradeable: info.storyEvidenceHintsUpgradeable },
         trueEndingTargets: { patched: info.trueEndingTargetsPatchedStatus, supported: info.trueEndingTargetsSupported, upgradeable: info.trueEndingTargetsUpgradeable, restoreable: info.trueEndingTargetsPatchedStatus || info.trueEndingTargetsUpgradeable },
         trainingEffects: { patched: info.trainingEffects.patched, supported: info.trainingEffects.supported && info.trainingEffectsUpgradeable, upgradeable: info.trainingEffectsUpgradeable, restoreable: info.trainingEffects.restoreable },
         coinPrincipalCap: { patched: info.coinPrincipalCapPatchedStatus, supported: info.coinPrincipalCapSupported, upgradeable: info.coinPrincipalCapUpgradeable, restoreable: info.coinPrincipalCapPatchedStatus || info.coinPrincipalCapUpgradeable },
@@ -1108,9 +1143,11 @@ const server = http.createServer(async (req, res) => {
       if (parsed.path && !chosen) throw new Error('선택한 폴더에서 Return1990.exe와 resources\\app.asar를 찾지 못했습니다.');
       const found = chosen ? { gameDir: chosen, source: 'selected' } : resolveGameInstall();
       if (!found) return sendJson(res, 404, { error: '게임 폴더를 자동으로 찾지 못했습니다. 게임 폴더를 선택해 주세요.', gameNotFound: true });
-      if (!['mna', 'stock', 'offlineSlots', 'trueEndingTargets', 'trainingEffects', 'coinPrincipalCap', 'coinRiskDropdown', 'cap100', 'window'].includes(parsed.type)) throw new Error('적용할 패치 종류를 확인할 수 없습니다.');
+      if (!['mna', 'stock', 'offlineSlots', 'storyEvidenceHints', 'trueEndingTargets', 'trainingEffects', 'coinPrincipalCap', 'coinRiskDropdown', 'cap100', 'window'].includes(parsed.type)) throw new Error('적용할 패치 종류를 확인할 수 없습니다.');
       const result = parsed.type === 'offlineSlots'
           ? applyOfflineSlotsPatch(found.gameDir)
+        : parsed.type === 'storyEvidenceHints'
+          ? applyStoryEvidenceHintsPatch(found.gameDir)
         : parsed.type === 'trueEndingTargets'
           ? applyTrueEndingTargetsPatch(found.gameDir)
         : parsed.type === 'trainingEffects'
@@ -1128,6 +1165,7 @@ const server = http.createServer(async (req, res) => {
       const patched = parsed.type === 'mna' ? readGamePatchStatus(found.gameDir).mnaPatched
         : parsed.type === 'stock' ? readGamePatchStatus(found.gameDir).stockPatched
         : parsed.type === 'offlineSlots' ? (() => { const status = readGamePatchStatus(found.gameDir); return status.offlineSlotsPatched && !status.offlineSlotsNeedsUpdate; })()
+        : parsed.type === 'storyEvidenceHints' ? readGamePatchStatus(found.gameDir).storyEvidenceHintsPatched
         : parsed.type === 'trueEndingTargets' ? readGamePatchStatus(found.gameDir).trueEndingTargetsPatchedStatus
         : parsed.type === 'trainingEffects' ? readGamePatchStatus(found.gameDir).trainingEffects.patched
         : parsed.type === 'coinPrincipalCap' ? readGamePatchStatus(found.gameDir).coinPrincipalCapPatchedStatus
@@ -1154,7 +1192,7 @@ const server = http.createServer(async (req, res) => {
       if (parsed.path && !chosen) throw new Error('선택한 폴더에서 Return1990.exe와 resources\\app.asar를 찾지 못했습니다.');
       const found = chosen ? { gameDir: chosen } : resolveGameInstall();
       if (!found) return sendJson(res, 404, { error: '게임 폴더를 자동으로 찾지 못했습니다. 게임 폴더를 선택해 주세요.' });
-      if (!['mna', 'stock', 'offlineSlots', 'trueEndingTargets', 'trainingEffects', 'coinPrincipalCap', 'coinRiskDropdown', 'cap100', 'window'].includes(parsed.type)) throw new Error('복구할 패치 종류를 확인할 수 없습니다.');
+      if (!['mna', 'stock', 'offlineSlots', 'storyEvidenceHints', 'trueEndingTargets', 'trainingEffects', 'coinPrincipalCap', 'coinRiskDropdown', 'cap100', 'window'].includes(parsed.type)) throw new Error('복구할 패치 종류를 확인할 수 없습니다.');
       const result = restoreGamePatch(found.gameDir, parsed.type);
       writeConfig({ ...readConfig(), gameDir: found.gameDir });
       return sendJson(res, 200, { found: true, type: parsed.type, alreadyRestored: result.alreadyRestored, gameDir: found.gameDir, backup: result.backup ? path.relative(EDITOR_DIR, result.backup) : null });
