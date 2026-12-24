@@ -1,6 +1,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const crypto = require('node:crypto');
 const { execFileSync, execFile } = require('node:child_process');
 const { ClassicLevel } = require('classic-level');
@@ -631,7 +632,12 @@ function offlineSeasonRankTopMethod() {
 
 function offlineSeasonRankSubmitMethod() {
   const saved = escapeBundleText('\uc2dc\uc98c \uae30\ub85d\uc744 \uc11c\ubc84\uc5d0 \uc62c\ub9ac\uc9c0 \ubabb\ud574 \uc774 PC\uc5d0 \ubcf4\uad00\ud588\uc5b4\uc694.');
-  return `submit:async(e,t,r,n)=>{const a=Qt.current.state,o=a.runNew?Date.now():a.runAt??0,k='return1990.localSeasonRanks.v1';let l={};try{l=JSON.parse(localStorage.getItem(k)||'{}')}catch{};const i=async()=>{const s=l.targets?.[String(e)]||l.seasons?.[0]?.id||'s5',i=String(s)+':'+String(e),c=l.records?.[i],u={chapter:e,score:Math.floor(t),run:r,game_month:n,runAt:o,localOnly:!0};if(!c||Number(u.score)>Number(c.score)||Number(u.score)===Number(c.score)&&String(n)<String(c.game_month??'9999')){l.records??={};l.records[i]=u}l.targets??={};l.targets[String(e)]=s;try{localStorage.setItem(k,JSON.stringify(l))}catch{return!1}We((0,_.tr)(\"${saved}\"),'warn');y.track('rank_submit_local',{chapter:e,eok:Math.round(t/1e8),season:s});return s};if(p.LOCAL_ONLY||!Le.current||!navigator.onLine)return i();const c=await p.call('rank.submit',{chapter:e,score:Math.floor(t),run:r,gameMonth:n,runAt:o},Le.current).catch(()=>({ok:!1}));if(c.ok){y.track('rank_submit',{chapter:e,eok:Math.round(t/1e8)});return'string'==typeof c.season?c.season:''}return i()}`;
+  return `submit:async(e,t,r,n)=>{const a=Qt.current.state,o=a.runNew?Date.now():a.runAt??0,k='return1990.localSeasonRanks.v1';let l={};try{l=JSON.parse(localStorage.getItem(k)||'{}')}catch{};const i=async()=>{const s=l.targets?.[String(e)]||l.seasons?.[0]?.id||'s5',i=String(s)+':'+String(e),c=l.records?.[i],u={chapter:e,score:Math.floor(t),run:r,game_month:n,runAt:o,localOnly:!0};if(!c||Number(u.score)>Number(c.score)||Number(u.score)===Number(c.score)&&String(n)<String(c.game_month??'9999')){l.records??={};l.records[i]=u}l.targets??={};l.targets[String(e)]=s;try{localStorage.setItem(k,JSON.stringify(l))}catch{return!1}We((0,_.tr)(\"${saved}\"),'warn');y.track('rank_submit_local',{chapter:e,eok:Math.round(t/1e8),season:s});return s};if(p.LOCAL_ONLY||!Le.current||!navigator.onLine)return i();const c=await p.call('rank.submit',{chapter:e,score:Math.floor(t),run:r,gameMonth:n,runAt:o},Le.current).catch(()=>({ok:!1}));if(c.ok){y.track('rank_submit',{chapter:e,eok:Math.round(t/1e8)});return'string'==typeof c.season?c.season:''}return i()`;
+}
+
+function validateOfflineSlotsBundle(source) {
+  try { new vm.Script(source, { filename: 'Return1990 offline slots patch' }); }
+  catch (error) { throw new Error(`\uc624\ud504\ub77c\uc778 \uc2ac\ub86f \ud328\uce58 \ubb38\ubc95 \uac80\uc99d \uc2e4\ud328: ${error.message}`); }
 }
 
 function applyOfflineSlotsSource(source) {
@@ -719,9 +725,12 @@ function applyOfflineSlotsPatch(gameDir) {
     patchedSource = replaceOfflineSlotRegion(patchedSource, 'submit:async(e,t,r,n)=>', '}},bn={girlTime:', 'submit:async(e,t,r,n)=>', '}},bn={girlTime:', offlineSeasonRankSubmitMethod(), '시즌 기록 저장');
     patchedSource = replaceOfflineSlotsUi(patchedSource);
     patchedSource = replaceOfflineSlotsText(patchedSource);
+    validateOfflineSlotsBundle(patchedSource);
     return writeArchiveEntryPatch(info, gameDir, patchedSource);
   }
-  return writeArchiveEntryPatch(info, gameDir, applyOfflineSlotsSource(info.source));
+  const patchedSource = applyOfflineSlotsSource(info.source);
+  validateOfflineSlotsBundle(patchedSource);
+  return writeArchiveEntryPatch(info, gameDir, patchedSource);
 }
 
 function applyStoryEvidenceHintsPatch(gameDir) {
