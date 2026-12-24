@@ -311,8 +311,9 @@ function readGamePatchStatus(gameDir) {
   const offlineSlotsPatched = source.includes("R90_OFFLINE_KEY='return1990.offlineSlots.v1'");
   const offlineHellSlotsPatched = source.includes('parkHell:async(e,t,r,n,a)=>') && source.includes('if(o.local){const s=R90_READ();s[String(e)]=JSON.parse(JSON.stringify(l));if(!R90_WRITE(s))return!1}');
   const offlineSeasonRanksPatched = source.includes('return1990.localSeasonRanks.v1') && source.includes('rank_submit_local');
-  const offlineSlotsNeedsUpdate = offlineSlotsPatched && (source.includes('game_month:t.state.i??0') || source.includes('park:async(t,n)=>') || source.includes("onPress:()=>x({kind:'pick',slot:h})") || !offlineHellSlotsPatched || !offlineSeasonRanksPatched);
-  const offlineSlotsSupported = offlineSlotsPatched || (source.includes('$r=(0,c.useCallback)(async()=>{') && source.includes('Vr=async()=>{') && source.includes("slot.swap") && source.includes("slot.park"));
+  const offlineSeasonRankSyntaxBroken = source.includes('return i()}}},bn={girlTime:');
+  const offlineSlotsNeedsUpdate = offlineSlotsPatched && (source.includes('game_month:t.state.i??0') || source.includes('park:async(t,n)=>') || source.includes("onPress:()=>x({kind:'pick',slot:h})") || !offlineHellSlotsPatched || !offlineSeasonRanksPatched || offlineSeasonRankSyntaxBroken);
+  const offlineSlotsSupported = offlineSlotsPatched || (source.includes('$r=(0,c.useCallback)(async()=>{') && source.includes('Vr=async()=>{') && source.includes("slot.swap") && source.includes("slot.park") && !!offlineSlotParkMethodStart(source) && source.includes(',startJh:async()=>'));
   const walletRiskOriginal = 'function kt(t,a,o){';
   const walletRiskPatched = "function kt(t,a,o){if('wallet'===o)return 0;";
   const walletRiskZeroPatched = source.includes(walletRiskPatched);
@@ -640,6 +641,12 @@ function validateOfflineSlotsBundle(source) {
   catch (error) { throw new Error(`\uc624\ud504\ub77c\uc778 \uc2ac\ub86f \ud328\uce58 \ubb38\ubc95 \uac80\uc99d \uc2e4\ud328: ${error.message}`); }
 }
 
+function offlineSlotParkMethodStart(source) {
+  const candidates = ['park:async(t)=>', 'park:async(t,n)=>'];
+  const matches = candidates.filter(marker => source.split(marker).length - 1 === 1);
+  return matches.length === 1 ? matches[0] : null;
+}
+
 function applyOfflineSlotsSource(source) {
   let next = source;
   const refreshStart = '$r=(0,c.useCallback)(async()=>{';
@@ -657,7 +664,8 @@ function applyOfflineSlotsSource(source) {
   const patchedVr = `Vr=async()=>{const e=Le.current;${replayGuard};if(!e||!Yt.current||p.LOCAL_ONLY||!navigator.onLine)return{local:!0,c:e};if(Qt.current.outbox?.length&&!await er())return{local:!0,c:e};let t=!1;for(let e=0;e<3&&!t;e++)t=await ur.current(),t||await new Promise(e=>setTimeout(e,800));const r=Qt.current.cloudRev;return t&&r&&Le.current?.id===e.id?{c:e,rev:r}:{local:!0,c:e}}`;
   next = replaceOfflineSlotRegion(next, 'const Br=Dr?.slots??-1', ',[qr,Kr]=(0,c.useState)(!1)', vrStart, vrEnd, patchedVr, '슬롯 연결 검사');
 
-  const parkScopeStart = 'park:async(t,n)=>';
+  const parkScopeStart = offlineSlotParkMethodStart(next);
+  if (!parkScopeStart) throw new Error('\uc2ac\ub86f \ubcf4\uad00 \ud568\uc218 \ud615\ud0dc\ub97c \ud558\ub098\ub9cc \ucc3e\uc544\uc57c \ud569\ub2c8\ub2e4.');
   const parkScopeEnd = ',startJh:async()=>';
   const offlinePark = offlineSlotsSaveOnlyMethod();
   next = replaceOfflineSlotRegion(next, parkScopeStart, parkScopeEnd, parkScopeStart, parkScopeEnd, offlinePark, '슬롯 보관');
@@ -715,7 +723,8 @@ function applyOfflineSlotsPatch(gameDir) {
       if (patchedSource.split(oldMonthField).length - 1 !== 1) throw new Error('오프라인 슬롯 월 표시 코드를 정확히 하나 찾지 못했습니다.');
       patchedSource = patchedSource.replace(oldMonthField, newMonthField);
     }
-    const parkScopeStart = 'park:async(';
+    const parkScopeStart = offlineSlotParkMethodStart(patchedSource);
+    if (!parkScopeStart) throw new Error('\uc2ac\ub86f \ubcf4\uad00 \ud568\uc218 \ud615\ud0dc\ub97c \ud558\ub098\ub9cc \ucc3e\uc544\uc57c \ud569\ub2c8\ub2e4.');
     const parkScopeEnd = ',startJh:async()=>';
     patchedSource = replaceOfflineSlotRegion(patchedSource, parkScopeStart, parkScopeEnd, parkScopeStart, parkScopeEnd, offlineSlotsSaveOnlyMethod(), '슬롯 보관');
     const hellParkScopeStart = 'parkHell:async(e,t,r,n,a)=>';

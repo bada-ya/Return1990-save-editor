@@ -1,12 +1,12 @@
 # Windows 배포판 다운로드
 
-[Return1990-save-editor-Windows-v1.0.5.zip 받기](https://github.com/bada-ya/Return1990-save-editor/releases/download/v1.0.5/Return1990-save-editor-Windows-v1.0.5.zip)
+[Return1990-save-editor-Windows-v1.0.6.zip 받기](https://github.com/bada-ya/Return1990-save-editor/releases/download/v1.0.6/Return1990-save-editor-Windows-v1.0.6.zip)
 
 사용자는 저장소의 **Releases**에서 이 ZIP을 받아 압축을 풀고 `start-editor.bat`을 실행하면 됩니다. 배포 ZIP에는 Node.js 런타임과 필요한 모듈이 포함됩니다.
 
 저장소 화면의 **Code > Download ZIP**은 소스 코드용으로, 실행용 Node.js 런타임은 들어 있지 않습니다.
 
-v1.0.5에는 에필로그 이후 헬 모드 진입, 로그인 없는 로컬 시즌 기록, 헬 진행의 오프라인 슬롯 저장이 포함됩니다. 로컬 시즌 기록은 이 PC에만 남고 온라인 순위표에는 전송되지 않습니다. 자세한 변경·인계 내용은 [HANDOFF.md](HANDOFF.md)를 참고하세요.
+v1.0.6에는 에필로그 이후 헬 모드 진입, 로그인 없는 로컬 시즌 기록, 헬 진행의 오프라인 슬롯 저장이 포함됩니다. 로컬 시즌 기록은 이 PC에만 남고 온라인 순위표에는 전송되지 않습니다. 자세한 변경·인계 내용은 [HANDOFF.md](HANDOFF.md)를 참고하세요.
 
 ---
 
