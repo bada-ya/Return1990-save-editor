@@ -13,6 +13,16 @@ const CONFIG_FILE = path.join(EDITOR_DIR, 'config.json');
 const PUBLIC_DIR = path.join(EDITOR_DIR, 'public');
 const SAVE_KEY = Buffer.from('_app://game\0\1return1990.save.v1', 'utf8');
 const FIELDS = ['str', 'info', 'int', 'charm', 'net', 'guts', 'ap', 'apMax', 'cash', 'gold'];
+const HELL_EPILOGUE_ACTION_ROW = "(0,H.jsxs)(o.default,{style:{flexDirection:'row',gap:8,marginTop:'auto'},children:[N?";
+function bundleString(value) {
+  return [...value].map(char => {
+    const point = char.codePointAt(0);
+    if (point < 0x80) return char;
+    return point <= 0xffff ? `\\u${point.toString(16).padStart(4, '0')}` : [...char].map(part => `\\u${part.charCodeAt(0).toString(16).padStart(4, '0')}`).join('');
+  }).join('');
+}
+const HELL_EPILOGUE_BUTTON = `!a&&5===E&&!Y?(0,H.jsx)(j.Btn,{kind:"ghost",onPress:()=>e.hell.show({ch:2}),style:{height:48,borderColor:'rgba(238,131,148,.7)'},children:(0,H.jsx)(j.T,{size:16,w:800,color:I.HELL_RED_HI,children:(0,h.tr)("${bundleString('헬모드로 하기 · 2~4장')}")})}):null,`;
+const HELL_EPILOGUE_PATCHED_ANCHOR = HELL_EPILOGUE_BUTTON + HELL_EPILOGUE_ACTION_ROW;
 
 function gameIsRunning() {
   try {
@@ -214,6 +224,8 @@ function readGamePatchStatus(gameDir) {
   const storyEvidenceHintsPatched = storyEvidenceHintPairs.every(([before, after]) => source.split(after).length - 1 === 1 && source.split(before).length - 1 === 0);
   const storyEvidenceHintsSupported = storyEvidenceHintPairs.every(([before, after]) => source.split(before).length - 1 + source.split(after).length - 1 === 1);
   const storyEvidenceHintsUpgradeable = storyEvidenceHintsSupported && !storyEvidenceHintsPatched && storyEvidenceHintPairs.some(([, after]) => source.includes(after));
+  const epilogueHellEntryPatched = source.includes(HELL_EPILOGUE_PATCHED_ANCHOR);
+  const epilogueHellEntrySupported = epilogueHellEntryPatched || source.split(HELL_EPILOGUE_ACTION_ROW).length - 1 === 1;
   const trainingEffects = readTrainingEffectProfile(source);
   const abilityActionOriginal = 'function be(e){return b(e.i,e)?e.i===r.T.LEAVE?1:0:3+(e.stats.str>=60?1:0)+(e.stats.str>=90?1:0)}';
   const abilityActionFixed = 'function be(e){return b(e.i,e)?e.i===r.T.LEAVE?1:0:50}';
@@ -296,7 +308,9 @@ function readGamePatchStatus(gameDir) {
   const trueEndingTargetsUpgradeable = !trueEndingTargetsPatchedStatus && (trueEndingTargets30PatchedStatus || trueEndingTargets50PatchedStatus || trueEndingTargets112PatchedStatus || source.split(trueEndingTargetsOriginal).length - 1 === 1) && (trueEndingTargetsFormulaPatchedStatus || source.split(trueEndingTargetsFormulaOriginal).length - 1 === 1);
   const trueEndingTargetsSupported = trueEndingTargetsPatchedStatus || trueEndingTargetsUpgradeable;
   const offlineSlotsPatched = source.includes("R90_OFFLINE_KEY='return1990.offlineSlots.v1'");
-  const offlineSlotsNeedsUpdate = offlineSlotsPatched && (source.includes('game_month:t.state.i??0') || source.includes('park:async(t,n)=>') || source.includes("onPress:()=>x({kind:'pick',slot:h})"));
+  const offlineHellSlotsPatched = source.includes('parkHell:async(e,t,r,n,a)=>') && source.includes('if(o.local){const s=R90_READ();s[String(e)]=JSON.parse(JSON.stringify(l));if(!R90_WRITE(s))return!1}');
+  const offlineSeasonRanksPatched = source.includes('return1990.localSeasonRanks.v1') && source.includes('rank_submit_local');
+  const offlineSlotsNeedsUpdate = offlineSlotsPatched && (source.includes('game_month:t.state.i??0') || source.includes('park:async(t,n)=>') || source.includes("onPress:()=>x({kind:'pick',slot:h})") || !offlineHellSlotsPatched || !offlineSeasonRanksPatched);
   const offlineSlotsSupported = offlineSlotsPatched || (source.includes('$r=(0,c.useCallback)(async()=>{') && source.includes('Vr=async()=>{') && source.includes("slot.swap") && source.includes("slot.park"));
   const walletRiskOriginal = 'function kt(t,a,o){';
   const walletRiskPatched = "function kt(t,a,o){if('wallet'===o)return 0;";
@@ -338,8 +352,9 @@ function readGamePatchStatus(gameDir) {
     trainingEffects: trainingEffectsStatus, trainingEffectsUpgradeable, abilityActionOriginal, abilityActionFixed, abilityActionPatched, abilityStarsPatched, abilityBuySlipPatched, abilityCoinRiskOriginal, abilityCoinRiskPrevious, abilityCoinRiskPreviousEffect, abilityCoinRiskPatched, abilityCoinEventOriginal, abilityCoinEventPreviousEffect, abilityCoinEventPatched, abilityListingOriginal, abilityListingPatched, abilityBasisOriginal, abilityBasisPatched, abilityPropertyPricePatchedStatus, abilityDisplayBranchesOriginal, abilityDisplayBranchesPatched, abilityDropdownParentOriginal, abilityDropdownParentPatched, abilityDropdownPopupOriginal, abilityDropdownPopupPatched, abilityDropdownHeaderOriginal, abilityDropdownHeaderPatched, abilityDisplayPatchedStatus, abilityDropdownPatchedStatus, abilityDropdownSupported, abilityDropdownUpgradeable, abilityDropdownParts, coinPrincipalCapPatchedStatus, coinPrincipalCapUpgradeable, coinPrincipalCapSupported, coinPrincipalCapOriginal, coinPrincipalCapLegacy, coinPrincipalCapPatched,
     execFiveStarPatched, execFiveStarSupported, execStarsOriginal, execStarsPatched,
     walletRiskZeroPatched, walletRiskZeroSupported, walletRiskOriginal, walletRiskPatched,
-    offlineSlotsPatched, offlineSlotsSupported, offlineSlotsNeedsUpdate,
+    offlineSlotsPatched, offlineSlotsSupported, offlineSlotsNeedsUpdate, offlineHellSlotsPatched, offlineSeasonRanksPatched,
     storyEvidenceHintPairs, storyEvidenceHintsPatched, storyEvidenceHintsSupported, storyEvidenceHintsUpgradeable,
+    epilogueHellEntryPatched, epilogueHellEntrySupported,
     trueEndingTargetsPatchedStatus, trueEndingTargets30PatchedStatus, trueEndingTargets50PatchedStatus, trueEndingTargets112PatchedStatus, trueEndingTargetsFormulaPatchedStatus, trueEndingTargetsFormulaOriginal, trueEndingTargetsFormulaPatched, trueEndingTargetsUpgradeable, trueEndingTargetsSupported, trueEndingTargetsOriginal, trueEndingTargetsPatched, trueEndingTargets30Patched, trueEndingTargets50Patched, trueEndingTargets112Patched,
     actionMax: actionMaxMatch ? Number(actionMaxMatch[1]) : null,
     actionMaxSupported: actionMatch.length === 1,
@@ -604,6 +619,21 @@ function offlineSlotsSaveOnlyMethod() {
   return `park:async(t)=>{if(jr)return!1;Fr(!0);try{let o=await Vr();if(!o)return!1;if(o.local){const s=R90_READ();s[String(t)]=JSON.parse(JSON.stringify(Qt.current));if(!R90_WRITE(s))return!1}else{let s=await zr('slot.park',{slot:t,rev:o.rev,chapter:z(Qt.current.state)},o.c);if(s.ok&&s.conflict&&Le.current?.id===o.c.id){if(o=await Vr(),!o)return!1;s=await zr('slot.park',{slot:t,rev:o.rev,chapter:z(Qt.current.state)},o.c)}if(!s.ok||s.conflict||Le.current?.id!==o.c.id)return We(s.ok?(0,_.tr)("${conflict}"):s.error,'warn'),!1}return We((0,_.tr)("${saved}",t)),y.track('slot_park',{slot:t,ch:z(Qt.current.state)}),await $r(),!0}finally{Fr(!1)}}`;
 }
 
+function offlineHellSlotsSaveOnlyMethod() {
+  const conflict = escapeBundleText('\uc11c\ubc84 \uc9c4\ud589\uc774 \ubc14\uafb8\uc5c8\uc5b4\uc694. \uc7a0\uc2dc \ub4a4 \ub2e4\uc2dc \ud574 \uc8fc\uc138\uc694');
+  const saved = escapeBundleText('{0}\ubc88 \uc2ac\ub86f\uc5d0 \ud5ec {1}\uc7a5 {2} \uc2dc\uc791 \uc9c4\ud589\uc744 \ubcf4\uad00\ud588\uc5b4\uc694.');
+  return `parkHell:async(e,t,r,n,a)=>{if(jr)return!1;const o=Qt.current.book??N();if(!je('ch'+t))return We((0,_.tr)('\uc774 \ucc55\ud130\ub97c \uba3c\uc800 \uc9c4\ud589\ud574 \uc8fc\uc138\uc694'),'warn'),!1;if(r>S.hellOpenLv(o.hell,t,ae(o,t)))return We((0,_.tr)('\uc544\uc9c1 \uc5f4\ub9ac\uc9c0 \uc54a\uc740 \ud5ec \ub2e8\uacc4\uc785\ub2c8\ub2e4.'),'warn'),!1;const l=tn(t,r,n,a);Fr(!0);try{let o=await Vr();if(!o)return!1;if(o.local){const s=R90_READ();s[String(e)]=JSON.parse(JSON.stringify(l));if(!R90_WRITE(s))return!1}else{let s=await zr('slot.park',{slot:e,rev:o.rev,chapter:z(Qt.current.state)},o.c);if(s.ok&&s.conflict&&Le.current?.id===o.c.id){if(o=await Vr(),!o)return!1;s=await zr('slot.park',{slot:e,rev:o.rev,chapter:z(Qt.current.state)},o.c)}if(!s.ok||s.conflict||Le.current?.id!==o.c.id)return We(s.ok?(0,_.tr)(\"${conflict}\"):s.error,'warn'),!1}return We((0,_.tr)(\"${saved}\",e,t,r)),y.track('slot_park',{slot:e,ch:z(Qt.current.state),hell:{chapter:t,level:r}}),setTimeout(()=>{Qt.current=l,y(l)},0),await $r(),!0}finally{Fr(!1)}}`;
+}
+
+function offlineSeasonRankTopMethod() {
+  return `top:async(e,t)=>{const r=await ne(()=>p.call('rank.top',{chapter:e,sv:1,...t?{season:t}:{}},Le.current)),n='return1990.localSeasonRanks.v1';let o={};try{o=JSON.parse(localStorage.getItem(n)||'{}')}catch{};if(r.ok){if(r.seasons?.length)o.seasons=r.seasons;else if(r.season&&!o.seasons?.length)o.seasons=[r.season];o.targets??={};o.targets[String(e)]=t||r.season?.id||o.seasons?.[0]?.id||'s5';try{localStorage.setItem(n,JSON.stringify(o))}catch{};const s=o.records?.[String(o.targets[String(e)])+':'+String(e)];if(s){const l={...s,rank:1,localOnly:!0};return{...r,top:[l,...(r.top??[])].filter((e,t,n)=>n.findIndex(r=>String(r.run)===String(e.run)&&Number(r.score)===Number(e.score))===t).slice(0,100),mine:l}}return{...r,top:(r.top??[]).map(e=>({...e,score:Number(e.score),run:null==e.run?null:Number(e.run)})),mine:r.mine?{...r.mine,score:Number(r.mine.score),rank:Number(r.mine.rank),run:null==r.mine.run?null:Number(r.mine.run)}:null}}const s=o.targets?.[String(e)]||t||o.seasons?.[0]?.id||'s5',l=o.records?.[String(s)+':'+String(e)],i=(o.seasons??[]).find(e=>e.id===s)??{id:s,name:'Season '+String(s).replace(/^s/, '')};return{ok:!0,top:l?[{...l,rank:1,localOnly:!0}]:[],mine:l?{...l,rank:1,localOnly:!0}:null,season:i,seasons:o.seasons??[i],localOnly:!0}}`;
+}
+
+function offlineSeasonRankSubmitMethod() {
+  const saved = escapeBundleText('\uc2dc\uc98c \uae30\ub85d\uc744 \uc11c\ubc84\uc5d0 \uc62c\ub9ac\uc9c0 \ubabb\ud574 \uc774 PC\uc5d0 \ubcf4\uad00\ud588\uc5b4\uc694.');
+  return `submit:async(e,t,r,n)=>{const a=Qt.current.state,o=a.runNew?Date.now():a.runAt??0,k='return1990.localSeasonRanks.v1';let l={};try{l=JSON.parse(localStorage.getItem(k)||'{}')}catch{};const i=async()=>{const s=l.targets?.[String(e)]||l.seasons?.[0]?.id||'s5',i=String(s)+':'+String(e),c=l.records?.[i],u={chapter:e,score:Math.floor(t),run:r,game_month:n,runAt:o,localOnly:!0};if(!c||Number(u.score)>Number(c.score)||Number(u.score)===Number(c.score)&&String(n)<String(c.game_month??'9999')){l.records??={};l.records[i]=u}l.targets??={};l.targets[String(e)]=s;try{localStorage.setItem(k,JSON.stringify(l))}catch{return!1}We((0,_.tr)(\"${saved}\"),'warn');y.track('rank_submit_local',{chapter:e,eok:Math.round(t/1e8),season:s});return s};if(p.LOCAL_ONLY||!Le.current||!navigator.onLine)return i();const c=await p.call('rank.submit',{chapter:e,score:Math.floor(t),run:r,gameMonth:n,runAt:o},Le.current).catch(()=>({ok:!1}));if(c.ok){y.track('rank_submit',{chapter:e,eok:Math.round(t/1e8)});return'string'==typeof c.season?c.season:''}return i()}`;
+}
+
 function applyOfflineSlotsSource(source) {
   let next = source;
   const refreshStart = '$r=(0,c.useCallback)(async()=>{';
@@ -625,6 +655,13 @@ function applyOfflineSlotsSource(source) {
   const parkScopeEnd = ',startJh:async()=>';
   const offlinePark = offlineSlotsSaveOnlyMethod();
   next = replaceOfflineSlotRegion(next, parkScopeStart, parkScopeEnd, parkScopeStart, parkScopeEnd, offlinePark, '슬롯 보관');
+
+  const hellParkScopeStart = 'parkHell:async(e,t,r,n,a)=>';
+  const hellParkScopeEnd = ',replaceHell:async(';
+  next = replaceOfflineSlotRegion(next, hellParkScopeStart, hellParkScopeEnd, hellParkScopeStart, hellParkScopeEnd, offlineHellSlotsSaveOnlyMethod(), '헬 슬롯 보관');
+
+  next = replaceOfflineSlotRegion(next, 'top:async(e,t)=>', ',submit:async(e,t,r,n)=>', 'top:async(e,t)=>', ',submit:async(e,t,r,n)=>', offlineSeasonRankTopMethod(), '시즌 순위 조회');
+  next = replaceOfflineSlotRegion(next, 'submit:async(e,t,r,n)=>', '}},bn={girlTime:', 'submit:async(e,t,r,n)=>', '}},bn={girlTime:', offlineSeasonRankSubmitMethod(), '시즌 기록 저장');
 
   const swapScopeStart = 'swap:async e=>';
   const swapScopeEnd = '}};ye.current=rn;';
@@ -649,6 +686,9 @@ function restoreOfflineSlotsSource(source, original) {
   next = restoreOfflineSlotRegion(next, original, 'R90_OFFLINE_KEY=', ',[Hr,Wr]=(0,c.useState)(!1);', '$r=(0,c.useCallback)(async()=>{', ',[Hr,Wr]=(0,c.useState)(!1);', '슬롯 목록');
   next = restoreOfflineSlotRegion(next, original, 'Vr=async()=>{', ',zr=async', 'Vr=async()=>{', ',zr=async', '슬롯 연결 검사', 'const Br=Dr?.slots??-1', ',[qr,Kr]=(0,c.useState)(!1)');
   next = restoreOfflineSlotRegion(next, original, 'park:async(', ',startJh:async()=>', 'park:async(', ',startJh:async()=>', '슬롯 보관', 'park:async(', ',startJh:async()=>');
+  next = restoreOfflineSlotRegion(next, original, 'parkHell:async(e,t,r,n,a)=>', ',replaceHell:async(', 'parkHell:async(e,t,r,n,a)=>', ',replaceHell:async(', '헬 슬롯 보관');
+  next = restoreOfflineSlotRegion(next, original, 'top:async(e,t)=>', ',submit:async(e,t,r,n)=>', 'top:async(e,t)=>', ',submit:async(e,t,r,n)=>', '시즌 순위 조회');
+  next = restoreOfflineSlotRegion(next, original, 'submit:async(e,t,r,n)=>', '}},bn={girlTime:', 'submit:async(e,t,r,n)=>', '}},bn={girlTime:', '시즌 기록 저장');
   next = restoreOfflineSlotRegion(next, original, 'let t=await Vr();if(!t)return!1;', "let n=await zr('slot.swap'", 'let t=await Vr();if(!t)return!1;', "let n=await zr('slot.swap'", '슬롯 교체', 'swap:async e=>', '}};ye.current=rn;');
   next = restoreOfflineSlotRegion(next, original, 'const t=Le.current;', "const r=await p.call('slot.clear'", 'const t=Le.current;', "const r=await p.call('slot.clear'", '슬롯 비우기', 'clear:async e=>', ',swap:async e=>');
   next = replaceOfflineSlotsText(next, true);
@@ -672,6 +712,11 @@ function applyOfflineSlotsPatch(gameDir) {
     const parkScopeStart = 'park:async(';
     const parkScopeEnd = ',startJh:async()=>';
     patchedSource = replaceOfflineSlotRegion(patchedSource, parkScopeStart, parkScopeEnd, parkScopeStart, parkScopeEnd, offlineSlotsSaveOnlyMethod(), '슬롯 보관');
+    const hellParkScopeStart = 'parkHell:async(e,t,r,n,a)=>';
+    const hellParkScopeEnd = ',replaceHell:async(';
+    patchedSource = replaceOfflineSlotRegion(patchedSource, hellParkScopeStart, hellParkScopeEnd, hellParkScopeStart, hellParkScopeEnd, offlineHellSlotsSaveOnlyMethod(), '헬 슬롯 보관');
+    patchedSource = replaceOfflineSlotRegion(patchedSource, 'top:async(e,t)=>', ',submit:async(e,t,r,n)=>', 'top:async(e,t)=>', ',submit:async(e,t,r,n)=>', offlineSeasonRankTopMethod(), '시즌 순위 조회');
+    patchedSource = replaceOfflineSlotRegion(patchedSource, 'submit:async(e,t,r,n)=>', '}},bn={girlTime:', 'submit:async(e,t,r,n)=>', '}},bn={girlTime:', offlineSeasonRankSubmitMethod(), '시즌 기록 저장');
     patchedSource = replaceOfflineSlotsUi(patchedSource);
     patchedSource = replaceOfflineSlotsText(patchedSource);
     return writeArchiveEntryPatch(info, gameDir, patchedSource);
@@ -689,6 +734,16 @@ function applyStoryEvidenceHintsPatch(gameDir) {
     if (patchedSource.split(before).length - 1 !== 1) throw new Error('증거 안내 문구를 넣을 선택지를 정확히 하나 찾지 못했습니다.');
     patchedSource = patchedSource.replace(before, after);
   }
+  return writeArchiveEntryPatch(info, gameDir, patchedSource);
+}
+
+function applyEpilogueHellEntryPatch(gameDir) {
+  const info = readGamePatchStatus(gameDir);
+  if (info.epilogueHellEntryPatched) return { alreadyPatched: true, gameDir, archivePath: info.archivePath };
+  if (!info.epilogueHellEntrySupported) throw new Error('이 게임 버전에서 에필로그 결산 화면의 버튼 위치를 찾지 못했습니다.');
+  if (gameIsRunning()) throw new Error('게임 실행 중에는 적용할 수 없습니다. 저장한 뒤 게임을 종료해 주세요.');
+  if (info.source.split(HELL_EPILOGUE_ACTION_ROW).length - 1 !== 1) throw new Error('에필로그 결산 화면의 버튼 영역을 정확히 하나 찾지 못했습니다.');
+  const patchedSource = info.source.replace(HELL_EPILOGUE_ACTION_ROW, HELL_EPILOGUE_PATCHED_ANCHOR);
   return writeArchiveEntryPatch(info, gameDir, patchedSource);
 }
 
@@ -794,6 +849,9 @@ function restoreGamePatch(gameDir, type) {
       for (const [before, after] of info.storyEvidenceHintPairs) {
         if (patchedSource.includes(after)) replaceOnce(after, before, 'EP68·EP75 증거 안내');
       }
+    } else if (type === 'epilogueHellEntry') {
+      if (!info.epilogueHellEntryPatched) return { alreadyRestored: true, gameDir, archivePath: info.archivePath };
+      replaceOnce(HELL_EPILOGUE_PATCHED_ANCHOR, HELL_EPILOGUE_ACTION_ROW, '에필로그 헬모드 진입 버튼');
     } else if (type === 'walletRiskZero') {
       replaceOnce(info.walletRiskPatched, info.walletRiskOriginal, '개인 지갑 분실 위험');
     } else if (type === 'execFiveStar') {
@@ -1122,6 +1180,7 @@ const server = http.createServer(async (req, res) => {
         stock: { patched: info.stockPatched, supported: info.stockSupported, upgradeable: info.stockUpgradeable },
         offlineSlots: { patched: info.offlineSlotsPatched && !info.offlineSlotsNeedsUpdate, supported: info.offlineSlotsSupported, upgradeable: info.offlineSlotsNeedsUpdate },
         storyEvidenceHints: { patched: info.storyEvidenceHintsPatched, supported: info.storyEvidenceHintsSupported, upgradeable: info.storyEvidenceHintsUpgradeable },
+        epilogueHellEntry: { patched: info.epilogueHellEntryPatched, supported: info.epilogueHellEntrySupported },
         trueEndingTargets: { patched: info.trueEndingTargetsPatchedStatus, supported: info.trueEndingTargetsSupported, upgradeable: info.trueEndingTargetsUpgradeable, restoreable: info.trueEndingTargetsPatchedStatus || info.trueEndingTargetsUpgradeable },
         trainingEffects: { patched: info.trainingEffects.patched, supported: info.trainingEffects.supported && info.trainingEffectsUpgradeable, upgradeable: info.trainingEffectsUpgradeable, restoreable: info.trainingEffects.restoreable },
         coinPrincipalCap: { patched: info.coinPrincipalCapPatchedStatus, supported: info.coinPrincipalCapSupported, upgradeable: info.coinPrincipalCapUpgradeable, restoreable: info.coinPrincipalCapPatchedStatus || info.coinPrincipalCapUpgradeable },
@@ -1143,11 +1202,13 @@ const server = http.createServer(async (req, res) => {
       if (parsed.path && !chosen) throw new Error('선택한 폴더에서 Return1990.exe와 resources\\app.asar를 찾지 못했습니다.');
       const found = chosen ? { gameDir: chosen, source: 'selected' } : resolveGameInstall();
       if (!found) return sendJson(res, 404, { error: '게임 폴더를 자동으로 찾지 못했습니다. 게임 폴더를 선택해 주세요.', gameNotFound: true });
-      if (!['mna', 'stock', 'offlineSlots', 'storyEvidenceHints', 'trueEndingTargets', 'trainingEffects', 'coinPrincipalCap', 'coinRiskDropdown', 'cap100', 'window'].includes(parsed.type)) throw new Error('적용할 패치 종류를 확인할 수 없습니다.');
+      if (!['mna', 'stock', 'offlineSlots', 'storyEvidenceHints', 'epilogueHellEntry', 'trueEndingTargets', 'trainingEffects', 'coinPrincipalCap', 'coinRiskDropdown', 'cap100', 'window'].includes(parsed.type)) throw new Error('적용할 패치 종류를 확인할 수 없습니다.');
       const result = parsed.type === 'offlineSlots'
           ? applyOfflineSlotsPatch(found.gameDir)
         : parsed.type === 'storyEvidenceHints'
           ? applyStoryEvidenceHintsPatch(found.gameDir)
+        : parsed.type === 'epilogueHellEntry'
+          ? applyEpilogueHellEntryPatch(found.gameDir)
         : parsed.type === 'trueEndingTargets'
           ? applyTrueEndingTargetsPatch(found.gameDir)
         : parsed.type === 'trainingEffects'
@@ -1166,6 +1227,7 @@ const server = http.createServer(async (req, res) => {
         : parsed.type === 'stock' ? readGamePatchStatus(found.gameDir).stockPatched
         : parsed.type === 'offlineSlots' ? (() => { const status = readGamePatchStatus(found.gameDir); return status.offlineSlotsPatched && !status.offlineSlotsNeedsUpdate; })()
         : parsed.type === 'storyEvidenceHints' ? readGamePatchStatus(found.gameDir).storyEvidenceHintsPatched
+        : parsed.type === 'epilogueHellEntry' ? readGamePatchStatus(found.gameDir).epilogueHellEntryPatched
         : parsed.type === 'trueEndingTargets' ? readGamePatchStatus(found.gameDir).trueEndingTargetsPatchedStatus
         : parsed.type === 'trainingEffects' ? readGamePatchStatus(found.gameDir).trainingEffects.patched
         : parsed.type === 'coinPrincipalCap' ? readGamePatchStatus(found.gameDir).coinPrincipalCapPatchedStatus
@@ -1192,7 +1254,7 @@ const server = http.createServer(async (req, res) => {
       if (parsed.path && !chosen) throw new Error('선택한 폴더에서 Return1990.exe와 resources\\app.asar를 찾지 못했습니다.');
       const found = chosen ? { gameDir: chosen } : resolveGameInstall();
       if (!found) return sendJson(res, 404, { error: '게임 폴더를 자동으로 찾지 못했습니다. 게임 폴더를 선택해 주세요.' });
-      if (!['mna', 'stock', 'offlineSlots', 'storyEvidenceHints', 'trueEndingTargets', 'trainingEffects', 'coinPrincipalCap', 'coinRiskDropdown', 'cap100', 'window'].includes(parsed.type)) throw new Error('복구할 패치 종류를 확인할 수 없습니다.');
+      if (!['mna', 'stock', 'offlineSlots', 'storyEvidenceHints', 'epilogueHellEntry', 'trueEndingTargets', 'trainingEffects', 'coinPrincipalCap', 'coinRiskDropdown', 'cap100', 'window'].includes(parsed.type)) throw new Error('복구할 패치 종류를 확인할 수 없습니다.');
       const result = restoreGamePatch(found.gameDir, parsed.type);
       writeConfig({ ...readConfig(), gameDir: found.gameDir });
       return sendJson(res, 200, { found: true, type: parsed.type, alreadyRestored: result.alreadyRestored, gameDir: found.gameDir, backup: result.backup ? path.relative(EDITOR_DIR, result.backup) : null });
